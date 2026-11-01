@@ -173,11 +173,11 @@ func invokePing(payload json.RawMessage) string {
 	if err != nil {
 		return encodeInvokeResponse(nil, err)
 	}
-	delay, err := xray.Ping(request.ConfigJSON, request.Timeout, request.URL, request.Proxy)
+	timing, err := xray.PingWith(request.ConfigJSON, request.Timeout, request.URL, request.Proxy, request.Method, request.MinBytes)
 	if err != nil {
 		return encodeInvokeResponse(nil, err)
 	}
-	return encodeInvokeResponse(&PingResponse{Delay: delay}, nil)
+	return encodeInvokeResponse(&PingResponse{Delay: timing.FirstByte, Total: timing.Total}, nil)
 }
 
 func invokeTestXray(payload json.RawMessage) string {

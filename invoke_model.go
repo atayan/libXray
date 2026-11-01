@@ -74,10 +74,19 @@ type PingRequest struct {
 	Timeout    int    `json:"timeout,omitempty"`
 	URL        string `json:"url,omitempty"`
 	Proxy      string `json:"proxy,omitempty"`
+	// Method is "HEAD" (default) or "GET". GET downloads the whole body
+	// uncompressed, so a path that stalls after the first few KB fails the
+	// ping instead of passing it.
+	Method string `json:"method,omitempty"`
+	// MinBytes fails a GET ping whose body is shorter than this.
+	MinBytes int64 `json:"minBytes,omitempty"`
 }
 
 type PingResponse struct {
+	// Delay is the time to the first response byte — the ping.
 	Delay int64 `json:"delay,omitempty"`
+	// Total also covers reading the body (GET); equals Delay for HEAD.
+	Total int64 `json:"total,omitempty"`
 }
 
 type RunXrayRequest struct {

@@ -58,8 +58,18 @@ if __name__ == "__main__":
         builder.build()
 
     elif platform == "android-so":
-        build_mode = sys.argv[2] if len(sys.argv) > 2 else "c-shared"
-        builder = AndroidSoBuilder(build_dir_path(), build_mode=build_mode)
+        # android-so [c-shared|c-archive] [local] — both optional, any order.
+        args = sys.argv[2:]
+        use_local_xray_core = LOCAL_ARG in args
+        modes = [a for a in args if a != LOCAL_ARG]
+        if len(modes) > 1 or (modes and modes[0] not in ("c-shared", "c-archive")):
+            raise Exception(f"unsupported args: {args}")
+        build_mode = modes[0] if modes else "c-shared"
+        builder = AndroidSoBuilder(
+            build_dir_path(),
+            use_local_xray_core=use_local_xray_core,
+            build_mode=build_mode,
+        )
         builder.build()
 
     else:

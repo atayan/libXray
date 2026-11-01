@@ -8,9 +8,17 @@
 # main.gotemplate -> main.go и переименовывает `package libXray` -> `package main`,
 # reset_files() возвращает всё назад после сборки.
 #
-# Запуск (после правки main.py, см. ниже), из корня репозитория:
-#   ANDROID_NDK_HOME=/path/to/ndk python3 build/main.py android-so            # .so
-#   ANDROID_NDK_HOME=/path/to/ndk python3 build/main.py android-so c-archive  # .a
+# Запуск из корня репозитория:
+#   ANDROID_NDK_HOME=/path/to/ndk python3 build/main.py android-so                  # .so
+#   ANDROID_NDK_HOME=/path/to/ndk python3 build/main.py android-so c-archive        # .a
+#   ANDROID_NDK_HOME=/path/to/ndk python3 build/main.py android-so local            # .so против ../Xray-core
+#   ANDROID_NDK_HOME=/path/to/ndk python3 build/main.py android-so c-archive local
+#
+# Без `local` xray-core берётся из Go module proxy в закреплённой версии
+# (DEFAULT_XRAY_CORE_VERSION в build.py), с `local` — из соседнего
+# ../Xray-core (go mod edit -replace), как у apple/android/linux/windows.
+# NDK — из ANDROID_NDK_HOME, а если её нет — из NDK_HOME.
+# ANDROID_ABIS=arm64-v8a,x86_64 — собрать только эти ABI (по умолчанию все).
 #
 # Результат: <repo>/android_out/<abi>/libXray.{so,a} (+ libXray.h)
 
@@ -48,11 +56,19 @@ class AndroidSoBuilder(Builder):
     def build(self):
         self.before_build()
 
-        ndk = os.environ["NDK_HOME"]
+        ndk = os.environ.get("ANDROID_NDK_HOME") or os.environ.get("NDK_HOME")
+        if not ndk:
+            raise Exception("set ANDROID_NDK_HOME (or NDK_HOME) to the Android NDK")
         host = "darwin-x86_64" if os.uname().sysname == "Darwin" else "linux-x86_64"
         toolchain = os.path.join(ndk, "toolchains", "llvm", "prebuilt", host, "bin")
 
-        for abi, (goarch, goarm, prefix) in self.ABIS.items():
+        wanted = [a.strip() for a in os.environ.get("ANDROID_ABIS", "").split(",") if a.strip()]
+        unknown = [a for a in wanted if a not in self.ABIS]
+        if unknown:
+            raise Exception(f"unknown ANDROID_ABIS: {unknown}; known: {list(self.ABIS)}")
+        abis = {a: v for a, v in self.ABIS.items() if not wanted or a in wanted}
+
+        for abi, (goarch, goarm, prefix) in abis.items():
             out_abi = os.path.join(self.out_dir, abi)
             create_dir_if_not_exists(out_abi)
             out_file = os.path.join(out_abi, f"libXray.{self.lib_ext}")
