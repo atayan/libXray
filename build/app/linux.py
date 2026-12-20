@@ -8,10 +8,10 @@ from app.cmd import create_dir_if_not_exists, delete_dir_if_exists
 class LinuxBuilder(Builder):
     def __init__(self, build_dir: str, use_local_xray_core: bool = False):
         super().__init__(build_dir, use_local_xray_core)
-        self.framework_dir = os.path.join(self.lib_dir, "linux_so")
+        self.framework_dir = os.path.join(self.lib_dir, "linux_archive")
         delete_dir_if_exists(self.framework_dir)
         create_dir_if_not_exists(self.framework_dir)
-        self.lib_file = "libXray.so"
+        self.lib_file = "libXray.a"
         self.lib_header_file = "libXray.h"
 
     def before_build(self):
@@ -40,7 +40,7 @@ class LinuxBuilder(Builder):
             "-ldflags",
             "-s -w",
             f"-o={output_file}",
-            "-buildmode=c-shared",
+            "-buildmode=c-archive",
         ]
         os.chdir(self.lib_dir)
         print(cmd)
